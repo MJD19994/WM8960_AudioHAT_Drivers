@@ -65,7 +65,7 @@ The installation script performs 14 steps:
 2. Install kernel headers
 3. Install required packages (DKMS, i2c-tools, alsa-utils, ALSA plugins)
 4. Configure I2C in config.txt (`dtparam=i2c_arm=on # wm8960-managed` in the `[all]` section)
-5. Compile and install the `wm8960-soundcard` kernel module via DKMS
+5. Compile and install the `snd-soc-wm8960` codec kernel module via DKMS (DKMS package name `wm8960-soundcard`; shows as `snd_soc_wm8960` in `lsmod`)
 6. Copy the device tree overlay to `/boot/firmware/overlays/` (a pre-existing stock `wm8960-soundcard.dtbo` is kept as `wm8960-soundcard.dtbo.wm8960-stock` and restored on uninstall)
 7. Install the `i2c-dev` autoload drop-in (`/etc/modules-load.d/wm8960-i2c-dev.conf`, tagged `# wm8960-managed`)
 8. Check I2S configuration (removes the `dtoverlay=i2s-mmap # wm8960-managed` line that installs up to v1.3.1 added; the overlay enables I2S itself)

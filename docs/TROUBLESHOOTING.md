@@ -265,8 +265,13 @@ sudo dkms status
 **Solution:**
 ```bash
 sudo modprobe snd_soc_wm8960
-# simple-card loads automatically when the overlay is applied; if it is
-# missing, the overlay did not load -- check the service log.
+# simple-card normally loads automatically when the overlay is applied.
+# If it is missing, first make sure the module exists for this kernel and
+# is not blacklisted, then check whether the overlay loaded:
+sudo modinfo snd_soc_simple_card | head -1     # must print a filename
+grep -rn simple_card /etc/modprobe.d/          # must print nothing
+sudo modprobe snd_soc_simple_card
+sudo tail -20 /var/log/wm8960-soundcard.log    # overlay load result
 ```
 
 If modules fail to load, check DKMS status. If the module isn't built for the running kernel, restart the service to trigger auto-rebuild:
