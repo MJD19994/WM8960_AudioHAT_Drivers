@@ -268,10 +268,13 @@ sudo modprobe snd_soc_wm8960
 # simple-card normally loads automatically when the overlay is applied.
 # If it is missing, first make sure the module exists for this kernel and
 # is not blacklisted, then check whether the overlay loaded:
-sudo modinfo snd_soc_simple_card | head -1     # must print a filename
-grep -rn simple_card /etc/modprobe.d/          # must print nothing
+sudo modinfo snd_soc_simple_card | head -1               # must print a filename
+sudo modprobe -c | grep -iE 'blacklist.*simple.card'     # must print nothing
 sudo modprobe snd_soc_simple_card
-sudo tail -20 /var/log/wm8960-soundcard.log    # overlay load result
+sudo grep -i overlay /var/log/wm8960-soundcard.log | tail -3
+# Expect "Device tree overlay loaded successfully" (or "already loaded");
+# "Failed to load wm8960-soundcard overlay" means the overlay, not the
+# module, is the problem.
 ```
 
 If modules fail to load, check DKMS status. If the module isn't built for the running kernel, restart the service to trigger auto-rebuild:
