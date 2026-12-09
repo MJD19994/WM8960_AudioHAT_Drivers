@@ -36,11 +36,11 @@ Complete audio support for WM8960-based audio HATs (including ReSpeaker 2-Mic HA
 
 ## Overview
 
-This project provides a patched DKMS kernel module, systemd service, ALSA configuration, and optional WebRTC echo cancellation for WM8960-based Raspberry Pi Audio HATs that lack an external MCLK — where the mainline Linux `snd_soc_wm8960` driver fails with "No MCLK configured". Auto-detects and configures PipeWire, PulseAudio, or ALSA-only setups at install time.
+This project provides a patched DKMS kernel module, systemd service, ALSA configuration, and optional WebRTC echo cancellation for WM8960-based Raspberry Pi Audio HATs. These HATs have no MCLK from the Pi — the codec is clocked from its own 24 MHz crystal — and the stock `snd_soc_wm8960` driver only clocks them correctly when the device tree declares that crystal and the driver is left to pick a PLL configuration itself; with any other overlay it fails with "No MCLK configured". This package instead ships a codec driver that always runs the PLL from the 24 MHz crystal, so it works with the bundled overlay on every supported HAT, plus the service, mixer defaults, and tooling around it. Auto-detects and configures PipeWire, PulseAudio, or ALSA-only setups at install time.
 
 ### Key Features
 
-- **Patched DKMS kernel module** — forces PLL mode using the HAT's onboard 24 MHz crystal so Pi HATs work without an external MCLK (mainline `snd_soc_wm8960` fails here)
+- **Patched DKMS kernel module** — forces PLL mode using the HAT's onboard 24 MHz crystal so Pi HATs work without an external MCLK, and keeps mic bias on whenever the input boost mixers are in use
 - **Dynamic overlay loading** via systemd service with 5-retry I2C detection — no `config.txt` overlay races or boot failures
 - **Boot-time DKMS auto-rebuild** — transparently handles Pi OS kernel-update edge cases
 - **PipeWire, PulseAudio, and ALSA** auto-detected and configured on install
@@ -66,7 +66,7 @@ These combinations are verified to work on real hardware:
 | Raspberry Pi Zero 2W | Raspberry Pi OS Lite Trixie (64-bit) | 6.18.60+rpt-rpi-v8 | Verified via `apt full-upgrade` from 6.18.34 — DKMS autoinstall during kernel postinst, no boot-time rebuild needed |
 | Other 40-pin Pi models | Raspberry Pi OS Trixie or newer | 6.7+ | Should work (same kernel APIs) — please report results |
 
-The driver uses DKMS with kernel compatibility wrappers for the ASoC/platform API changes in 6.7, 6.11, 6.12, 6.15 and 6.18, and the boot-time auto-rebuild handles cross-kernel scenarios automatically. The source is compile-checked against 6.8, 6.11, 6.14 and 6.17 (Ubuntu arm64 headers) in addition to the Raspberry Pi kernels above. Kernels older than 6.7 are not supported: the `simple_util_*` helpers the driver is built on were named `asoc_simple_*` before then.
+The only kernel module this package builds is the codec driver: the Raspberry Pi 6.18 kernel's `wm8960.c` with three small local patches (see the header comment in `kernel_module/wm8960.c`). The sound card itself is bound by the kernel's own `simple-card` driver, so there is no machine driver to maintain. DKMS builds the codec module, and the boot-time auto-rebuild handles cross-kernel scenarios automatically. The source is compile-checked against 6.8, 6.11, 6.14 and 6.17 (Ubuntu arm64 headers) in addition to the Raspberry Pi kernels above. Kernels older than 6.7 are untested.
 
 ## Quick Install
 
@@ -267,7 +267,7 @@ This repository ships four top-level license tiers, one per top-level component,
 | Component | License | Why |
 |-----------|---------|-----|
 | Scripts, configs, overlays, service files, docs, and all files at the repo root | **MIT** — see [LICENSE](LICENSE) | Original work, kept permissive for maximum reuse |
-| [`kernel_module/`](kernel_module/) — DKMS kernel module source | **GPL-2.0-only** | Derived from the mainline Linux kernel `wm8960.c` codec driver (Copyright 2007–2011 Wolfson Microelectronics); kernel modules inherit the kernel's license |
+| [`kernel_module/`](kernel_module/) — DKMS kernel module source | **GPL-2.0-only** | The Raspberry Pi Linux kernel's `wm8960.c` codec driver (Copyright 2007–2011 Wolfson Microelectronics) with three local patches; kernel modules inherit the kernel's license |
 | [`dkms/snd-aloop/`](dkms/snd-aloop/) — optional DKMS fallback for the snd-aloop loopback module | **GPL-2.0-or-later** | Source taken from the Linux kernel tree under its original header terms; only used as a build fallback when the running kernel doesn't ship `snd-aloop` as a built-in module |
 | [`tools/echo-cancel/`](tools/echo-cancel/) — optional echo canceller | **GPL-3.0-or-later** — see [tools/echo-cancel/LICENSE-GPL3](tools/echo-cancel/LICENSE-GPL3) | SpeexDSP engine inherits GPLv3-compatible terms from [voice-engine/ec](https://github.com/voice-engine/ec); WebRTC engine is GPL-3.0-or-later by our choice for consistency. The vendored PortAudio ring buffer (`pa_ringbuffer.*`, `pa_memorybarrier.h`) retains its original BSD-style license. |
 
